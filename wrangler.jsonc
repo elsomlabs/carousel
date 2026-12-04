@@ -1,6 +1,6 @@
 {
   // Static-assets-only Worker. The name must match the Worker in the Cloudflare dashboard.
-  "name": "green-mountain-8ab9",
+  "name": "carouseltest2",
   "compatibility_date": "2026-12-04",
   "assets": {
     "directory": "./public/"
