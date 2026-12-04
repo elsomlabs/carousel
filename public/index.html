@@ -725,24 +725,18 @@ const BUILD = {
       grain(x, w, h, 14);
     }, 1);
     floorSector(b, c.floor, mat);
-    // (Figma edit) pegboard, desk, lamps, Odile, floor props, right shelf, thread, bunting and crane removed
-    b.add(at(prop('work', 'scissors2', 0.36, { bay: k }), -0.18, 0.87, 1.55, 0));
-    const sh = box(0.62, 0.035, 0.2, '#e5d8bf'); onWall(sh, -1, 1.75, 1.55, 0.11); b.add(sh);
-    [['books', 0.38], ['cactus', 0.32]].forEach(([n, h], i) => { const p = prop('work', n, h, { bay: k }); onWall(p, -1, 1.75 + (i - 0.5) * 0.3, 1.568, 0.12); b.add(p); });
+    // (Figma edit) pegboard, desk, lamps, Odile, shelves, floor props, thread, bunting, crane and the sign removed
     b.add(at(prop('work', 'cat', 0.56, { bay: k }), 0.66, 2.3, FLOOR, -14));
-    // the ninja: the real 3D model, standing centre stage behind the sign
+    // the ninja: the real 3D model, standing centre stage
     if (NINJA) {
-      const s = 2.61 / 1.9;   // model is 1.9 units tall; drawn 2.61 tall in Figma
+      const s = 2.19 / 1.9;   // model is 1.9 units tall; drawn 2.19 tall in Figma
       const pivot = new THREE.Group(), holder = new THREE.Group(), model = NINJA.scene;
       model.position.y = 0.95; holder.add(model); holder.scale.setScalar(s); pivot.add(holder);
       pivot.userData = { name: 'ninja', ch: 'work', bay: k, h: s, card: null, label: 'a ninja', s: { a: 0, v: 0, y: 0, vy: 0 }, base: 0 };
       model.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.pivot = pivot; interactive.push(o);
         for (const m of [].concat(o.material)) { m.emissiveIntensity = 0.25; if (m.map) m.map.anisotropy = Math.min(8, MAXANI); } } });
-      b.add(at(pivot, 0.03, 1.9, FLOOR, -15));
+      b.add(at(pivot, -0.07, 1.9, FLOOR, -15));
     }
-    // the sign, moved to the top right in Figma: pinned to the page, no longer on a thread
-    const sg = sign(c); sg.children.filter(m => m.geometry && m.geometry.type === 'CylinderGeometry').forEach(m => m.visible = false);
-    sg.position.set(0.93, 2.72 + 0.08, 2.85); b.add(sg);
   },
 
   tide(b, c, k) {
