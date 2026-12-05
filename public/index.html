@@ -391,8 +391,8 @@ const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 80
 const CAM = PHONE && PORTRAIT
   ? { pos: new THREE.Vector3(0, 2.45, 6.5), look: new THREE.Vector3(0, 1.5, 1.7), fov: 47 }
   : { pos: new THREE.Vector3(0, 2.95, 7.3), look: new THREE.Vector3(0, 1.3, 1.25), fov: 34 };
-const ZOOMS = PHONE && PORTRAIT ? [1, 0.86, 0.74] : [1, 0.8, 0.64];
-let zoomI = 0, zoomF = 1;
+const ZOOMS = PHONE && PORTRAIT ? [1.2, 0.86, 0.74] : [1.3, 0.8, 0.64];   // first step widened (Figma edit request)
+let zoomI = 0, zoomF = ZOOMS[0];
 
 /* lights: fixed to the room; the book turns on a lazy susan beneath them */
 scene.add(new THREE.HemisphereLight('#fff5e6', '#7a6552', 1.45));
