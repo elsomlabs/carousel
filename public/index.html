@@ -391,7 +391,7 @@ const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 80
 const CAM = PHONE && PORTRAIT
   ? { pos: new THREE.Vector3(0, 2.45, 6.5), look: new THREE.Vector3(0, 1.5, 1.7), fov: 47 }
   : { pos: new THREE.Vector3(0, 2.95, 7.3), look: new THREE.Vector3(0, 1.3, 1.25), fov: 34 };
-const ZOOMS = PHONE && PORTRAIT ? [1, 0.86, 0.74] : [1, 0.8, 0.64];
+const ZOOMS = PHONE && PORTRAIT ? [1, 1.2, 0.74] : [1, 1.3, 0.64];   // step 2 = the wider lens of the previous farthest view
 /* camera distance per zoom step: the farthest step pulls the camera well back from the book */
 const DOLLY = PHONE && PORTRAIT ? [1.9, 1, 1] : [2.2, 1, 1];
 let zoomI = 0, zoomF = ZOOMS[0], dollyF = DOLLY[0];
