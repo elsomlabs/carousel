@@ -384,7 +384,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const MAXANI = renderer.capabilities.getMaxAnisotropy();
 
 const scene = new THREE.Scene();
-const BG = new THREE.Color('#77624f');
+const BG = new THREE.Color('#000000');   // all-black surroundings
 scene.background = BG;
 scene.fog = new THREE.Fog(BG, 13, 30);
 const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 80);
@@ -809,7 +809,7 @@ function glowTex() {
 /* ================================================================ the table and its giant tools */
 function buildBackdrop() {
   const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: new THREE.Color('#3a2f27') }, mid: { value: new THREE.Color('#77624f') }, glow: { value: new THREE.Color('#b39676') } },
+    uniforms: { top: { value: new THREE.Color('#000000') }, mid: { value: new THREE.Color('#000000') }, glow: { value: new THREE.Color('#000000') } },
     vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader: `uniform vec3 top, mid, glow; varying vec3 vD;
       void main(){ float y = vD.y; vec3 c = mix(mid, top, smoothstep(0.02, 0.5, y));
@@ -827,39 +827,10 @@ function buildDust() {
   anims.push((t) => { for (let i = 0; i < N; i++) { const [x, y, z, p, sp] = seed[i]; pos[i * 3] = x + Math.sin(t * 0.13 * sp + p) * 0.4; pos[i * 3 + 1] = ((y + t * 0.035 * sp) % 3.4) + 0.05; pos[i * 3 + 2] = z + Math.cos(t * 0.11 * sp + p) * 0.3; } g.attributes.position.needsUpdate = true; });
 }
 function buildTable() {
-  // a plain matte black mat under the book (replaces the birch table top)
+  // a plain matte black floor; the cutting mat, giant pencil, spool, ruler and paper scraps are removed
   const t = new THREE.Mesh(new THREE.CircleGeometry(26, 64), new THREE.MeshStandardMaterial({ color: new THREE.Color('#0d0d0e'), roughness: 0.96, metalness: 0 }));
   t.rotation.x = -Math.PI / 2; t.position.y = -0.12; t.receiveShadow = true;
   scene.add(t);
-  // a cutting mat under the book
-  const mat = new THREE.Mesh(new THREE.BoxGeometry(9.5, 0.02, 7.2), paper('#3b6b5a', { ns: 0.3 })); worldUV(mat.geometry, 0.4);
-  mat.position.set(0.4, -0.11, -0.4); mat.rotation.y = 0.12; mat.receiveShadow = true; scene.add(mat);
-  // giant pencil
-  const pencil = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 5.2, 6), paper('#e3a63c', { ns: 0.3 })); body.rotation.z = Math.PI / 2;
-  const wood = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.5, 6), paper('#e8cfa4')); wood.rotation.z = -Math.PI / 2; wood.position.x = 2.85;
-  const lead = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.17, 6), paper('#3a3633')); lead.rotation.z = -Math.PI / 2; lead.position.x = 3.18;
-  const ferr = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.3, 12), new THREE.MeshStandardMaterial({ color: '#b9b3a6', roughness: 0.35, metalness: 0.7 })); ferr.rotation.z = Math.PI / 2; ferr.position.x = -2.75;
-  const eras = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.26, 12), paper('#ff7aa3')); eras.rotation.z = Math.PI / 2; eras.position.x = -3.02;
-  pencil.add(body, wood, lead, ferr, eras); pencil.traverse(o => { o.castShadow = o.receiveShadow = true; });
-  pencil.position.set(-5.3, 0.04, 2.6); pencil.rotation.y = -0.95; scene.add(pencil);
-  // giant spool of pink thread
-  const spool = new THREE.Group();
-  const s1 = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.12, 40), paper('#cfa874')); const s2 = s1.clone(); s2.position.y = 1.18;
-  const th = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 1.06, 40), new THREE.MeshStandardMaterial({ color: '#ff6f9c', roughness: 0.85, normalMap: ragNormal, normalScale: new THREE.Vector2(0.6, 0.6) }));
-  s1.position.y = 0.06; th.position.y = 0.6; spool.add(s1, s2, th); spool.traverse(o => { o.castShadow = o.receiveShadow = true; });
-  spool.position.set(5.0, -0.12, 0.4); scene.add(spool);
-  // ruler
-  const rul = new THREE.Mesh(new THREE.BoxGeometry(6, 0.05, 0.7), new THREE.MeshStandardMaterial({ map: canvasTex(1024, 128, (x, w, h) => { x.fillStyle = '#efe6cf'; x.fillRect(0, 0, w, h); x.fillStyle = '#3a3633'; for (let i = 0; i < 100; i++) { const L = i % 10 === 0 ? 46 : i % 5 === 0 ? 30 : 18; x.fillRect(12 + i * 10, 0, 2, L); if (i % 10 === 0) { x.font = '600 20px "Pixelify Sans"'; x.fillText(String(i / 10), 16 + i * 10, 74); } } }), roughness: 0.6 }));
-  rul.position.set(3.4, -0.08, 4.6); rul.rotation.y = 0.32; rul.receiveShadow = true; rul.castShadow = true; scene.add(rul);
-  // paper scraps
-  const r = rnd(11);
-  for (let i = 0; i < 18; i++) {
-    const a = r() * TAU, d = 4.0 + r() * 3.0; if (Math.cos(a) > 0.55 && d < 5) continue;
-    const s = new THREE.Shape(); const n = 3 + Math.floor(r() * 3); for (let j = 0; j < n; j++) { const aa = j / n * TAU + r() * 0.6, rr = 0.12 + r() * 0.2; j ? s.lineTo(Math.cos(aa) * rr, Math.sin(aa) * rr) : s.moveTo(Math.cos(aa) * rr, Math.sin(aa) * rr); }
-    const m = ext(s, 0.01, ['#c9973f', '#3f7f7b', '#c4583f', '#8aa27a', '#c27a86', '#efe5d1', '#ff4f8b'][i % 7]);
-    m.rotation.x = -Math.PI / 2; m.rotation.z = r() * 6; m.position.set(Math.sin(a) * d, -0.095, Math.cos(a) * d); scene.add(m);
-  }
 }
 
 /* ================================================================ post */
