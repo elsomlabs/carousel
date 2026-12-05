@@ -320,7 +320,7 @@ const PHONE = matchMedia('(pointer:coarse)').matches || Math.min(innerWidth, inn
 const PORTRAIT = innerWidth / innerHeight < 0.9;
 const Q = new URLSearchParams(location.search);
 const CH = [
-  { id: 'work', n: 'The Workbench', num: 'one', wall: '#c9973f', wallImg: 'walls-workbench.jpg', wallImgAspect: 1536 / 864, floor: '#4a7862', ink: '#7a4d14', sx: -0.6,
+  { id: 'work', n: 'The Workbench', num: 'one', wall: '#c9973f', wallImg: 'walls-workbench.jpg', wallImgAspect: 1536 / 864, rain: true, floor: '#4a7862', ink: '#7a4d14', sx: -0.6,
     sign: { t: "Hello, I'm Odile!", b: ["I'm a *paper engineer*. I fold, score", 'and glue little worlds that stand', 'up when you open a book.', '', 'Every one of them started flat, on', 'this table: *4,000 sheets* so far.'] } },
   { id: 'tide', n: 'The Tide Book', num: 'two', wall: '#3f7f7b', floor: '#d6c29a', ink: '#24585a', sx: -0.62,
     sign: { t: 'My first book', b: ["A lighthouse keeper's daughter, a", 'boat with a paper sail and *forty-*', '*one waves* that all had to fold flat.', '', 'It took me a year to make the sea', 'lie down. Published *2014*.'] } },
@@ -685,6 +685,35 @@ function wallImage(mesh, c, flip) {
   for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5 + (p.getX(i) / R - 0.5) * span * (flip ? -1 : 1), p.getY(i) / H);
   uv.needsUpdate = true; mesh.geometry = g;
   mesh.material = [wallImgMats[c.id], mesh.material[1]];
+  if (c.rain) addRain(mesh);
+}
+/* animated rain over a picture wall: two layers of streaks sliding down at different speeds, on both faces of the page */
+let _rainTex;
+function rainTexture(seed) {
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 512; const x = cv.getContext('2d'), r = rnd(seed);
+  x.lineCap = 'round';
+  for (let i = 0; i < 140; i++) {
+    const px = r() * 256, py = r() * 512, len = 18 + r() * 46, a = 0.18 + r() * 0.5;
+    const g = x.createLinearGradient(px, py, px - len * 0.06, py + len);
+    g.addColorStop(0, 'rgba(220,235,255,0)'); g.addColorStop(1, `rgba(235,242,255,${a})`);
+    x.strokeStyle = g; x.lineWidth = 0.8 + r() * 1.1; x.beginPath(); x.moveTo(px, py); x.lineTo(px - len * 0.06, py + len); x.stroke();
+    // wrap streaks that run off the bottom so the texture tiles
+    if (py + len > 512) { x.beginPath(); x.moveTo(px, py - 512); x.lineTo(px - len * 0.06, py + len - 512); x.stroke(); }
+  }
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function addRain(mesh) {
+  if (!_rainTex) {
+    _rainTex = [rainTexture(31), rainTexture(57)];
+    _rainTex[0].repeat.set(3, 1.6); _rainTex[1].repeat.set(5, 2.6);
+    anims.push((t) => { _rainTex[0].offset.y = -(t * 0.55 % 1); _rainTex[1].offset.y = -(t * 0.9 % 1); _rainTex[1].offset.x = Math.sin(t * 0.3) * 0.01; });
+  }
+  const shape = new THREE.ShapeGeometry(mesh.geometry.parameters.shapes, 24), p = shape.attributes.position, uv = shape.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / R, p.getY(i) / H);
+  for (const [k, tex] of _rainTex.entries()) for (const z of [T / 2 + 0.002 + k * 0.001, -0.002 - k * 0.001]) {
+    const m = new THREE.Mesh(shape, new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: k ? 0.55 : 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    m.position.z = z; m.renderOrder = 2; mesh.add(m);
+  }
 }
 function buildBook() {
   // base board: cream mount board with a cloth edge
