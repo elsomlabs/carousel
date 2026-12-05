@@ -724,7 +724,7 @@ function buildBook() {
   const bcv = document.createElement('canvas'), bx = bcv.getContext('2d'), txt = 'elsomlabs  ✶  ';   // (Figma edit) base band lettering
   bx.font = '500 54px "Pixelify Sans"'; const tw = Math.ceil(bx.measureText(txt).width);
   bcv.width = tw; bcv.height = 128;
-  bx.fillStyle = '#2c5653'; bx.fillRect(0, 0, tw, 128);
+  bx.fillStyle = '#9333ea'; bx.fillRect(0, 0, tw, 128);   // base band colour
   bx.fillStyle = '#d9b46a'; bx.font = '500 54px "Pixelify Sans"'; bx.textBaseline = 'middle'; bx.fillText(txt, 0, 70);
   bx.fillRect(0, 12, tw, 3); bx.fillRect(0, 113, tw, 3);
   const band = new THREE.CanvasTexture(bcv); band.colorSpace = THREE.SRGBColorSpace; band.wrapS = THREE.RepeatWrapping; band.anisotropy = Math.min(8, MAXANI);
