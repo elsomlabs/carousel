@@ -744,7 +744,7 @@ function buildBook() {
   // spine
   const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, H, 16), paper('#2c5653', { nmap: ragNormal, ns: 0.6 })); sp.position.y = H / 2; sp.castShadow = true; book.add(sp);
   CH.forEach((c, k) => { const b = bayGroup(k); BUILD[c.id](b, c, k); });
-  book.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  book.traverse(o => { if (o.isMesh && !o.userData.noShadow) { o.castShadow = true; o.receiveShadow = true; } });
 }
 
 /* ---------------------------------------------------------------- chapters */
@@ -774,7 +774,7 @@ const BUILD = {
   },
 
   // (Figma edit) chapters II-VI cleared to empty rooms: page walls and floor only (Market Street keeps its tram rails)
-  tide(b, c, k) { floorSector(b, c.floor); },
+  tide(b, c, k) { floorSector(b, c.floor); videoCharacter(b, { src: 'https://d8j0ntlcm91z4.cloudfront.net/user_3L9aBLooK83UsIA5UBnAskLC2RQ/hf_20261205_024000_336a48e0-2eea-4667-a41f-4f91d011da3f.mp4', h: 2.2, x: 0, z: 1.85, keyY: 0.11 }); },
   night(b, c, k) { floorSector(b, c.floor); },
   market(b, c, k) {
     const cob = canvasTex(512, 512, (x, w, h) => {
@@ -798,6 +798,32 @@ const BUILD = {
   },
   post(b, c, k) { floorSector(b, c.floor); },
 };
+/* an animated character from a green-screen video loop, keyed in the shader and stood upright in the room */
+const videoEls = [];
+function videoCharacter(b, o) {
+  const v = document.createElement('video');
+  Object.assign(v, { src: o.src, muted: true, loop: true, playsInline: true, autoplay: true, preload: 'auto', crossOrigin: 'anonymous' });
+  v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
+  v.play().catch(() => {}); videoEls.push(v);
+  const t = new THREE.VideoTexture(v); t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.05, side: THREE.DoubleSide, toneMapped: true });
+  m.onBeforeCompile = sh => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      { vec3 c = diffuseColor.rgb;
+        float key = c.g - max(c.r, c.b);                  // how much greener than anything else
+        float a = 1.0 - smoothstep(0.04, 0.16, key);      // green -> transparent, soft edge
+        c.g = min(c.g, max(c.r, c.b) * 1.02);             // pull the green spill off the edges
+        diffuseColor = vec4(c, diffuseColor.a * a); }`);
+  };
+  const aspect = 9 / 16, h = o.h, w = h * aspect;
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
+  plane.position.set(o.x, FLOOR + h / 2 - (o.keyY || 0), o.z); plane.renderOrder = 3;
+  plane.userData.noShadow = true; plane.userData.noAO = true;   // a flat panel: keep it out of the shadow and AO passes, which ignore the key
+  b.add(plane);
+  return plane;
+}
+// browsers only start muted video after a page interaction on some devices: retry on the first tap or key
+['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => addEventListener(ev, () => videoEls.forEach(v => v.paused && v.play().catch(() => {})), { passive: true }));
 let _glow;
 function glowTex() {
   if (_glow) return _glow;
@@ -845,6 +871,8 @@ function buildPost() {
     gtao.updateGtaoMaterial({ radius: 0.32, distanceExponent: 1.4, thickness: 0.6, scale: 1.0, samples: 16 });
     gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
     gtao.blendIntensity = 0.85;
+    const ov = gtao.overrideVisibility.bind(gtao);   // also hide keyed video panels while GTAO draws its depth/normal pass
+    gtao.overrideVisibility = function () { ov(); scene.traverse(o => { if (o.userData.noAO) o.visible = false; }); };
     composer.addPass(gtao);
   }
   composer.addPass(new OutputPass());
