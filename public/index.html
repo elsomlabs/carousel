@@ -268,7 +268,7 @@ const Q = new URLSearchParams(location.search);
 const CH = [
   { id: 'work', n: 'The Workbench', num: 'one', wall: '#c9973f', wallImg: 'walls-workbench.jpg', wallImgAspect: 1536 / 864, rain: true, floor: '#4a7862', ink: '#7a4d14', sx: -0.6,
     sign: { t: "Hello, I'm Odile!", b: ["I'm a *paper engineer*. I fold, score", 'and glue little worlds that stand', 'up when you open a book.', '', 'Every one of them started flat, on', 'this table: *4,000 sheets* so far.'] } },
-  { id: 'tide', n: 'The Tide Book', num: 'two', wall: '#9a9a98', wallImg: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3L9aBLooK83UsIA5UBnAskLC2RQ/684e1aa8-7d27-4d48-b9f8-bbe4df88c875.jpg', wallSplit: true, floor: '#d6c29a', ink: '#24585a', sx: -0.62,
+  { id: 'tide', n: 'The Tide Book', num: 'two', wall: '#9a9a98', wallImg: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3L9aBLooK83UsIA5UBnAskLC2RQ/6003089e-dcb9-4028-90eb-62f02e7113b6.jpg', wallSplit: true, floor: '#d6c29a', ink: '#24585a', sx: -0.62,
     sign: { t: 'My first book', b: ["A lighthouse keeper's daughter, a", 'boat with a paper sail and *forty-*', '*one waves* that all had to fold flat.', '', 'It took me a year to make the sea', 'lie down. Published *2014*.'] } },
   { id: 'night', n: 'The Night Orchard', num: 'three', wall: '#3d4672', floor: '#3f553b', ink: '#2e3766', sx: -0.62,
     sign: { t: 'Bedtime books', b: ['Lanterns that open when the page', 'does. An owl who turns his head', 'when you pull the tab.', '', 'Small hands are rough, so every', 'hinge is tested *500 times*.'] } },
@@ -668,16 +668,19 @@ function buildBook() {
   const top = new THREE.Mesh(worldUV(new THREE.CylinderGeometry(R + 0.32, R + 0.32, 0.02, 128, 1), 0.5), paper('#e6dac2', { ns: 0.3 }));
   top.position.y = -0.01; top.receiveShadow = true; book.add(top);
   // the cloth band round the base, foil-stamped
-  const bcv = document.createElement('canvas'), bx = bcv.getContext('2d'), txt = 'elsomlabs  ✶  ';   // (Figma edit) base band lettering
-  bx.font = '500 54px "Pixelify Sans"'; const tw = Math.ceil(bx.measureText(txt).width);
+  const bcv = document.createElement('canvas'), bx = bcv.getContext('2d'), tw = 256;   // (Figma edit) plain grey band, no lettering
   bcv.width = tw; bcv.height = 128;
-  bx.fillStyle = '#9333ea'; bx.fillRect(0, 0, tw, 128);   // base band colour
-  bx.fillStyle = '#d9b46a'; bx.font = '500 54px "Pixelify Sans"'; bx.textBaseline = 'middle'; bx.fillText(txt, 0, 70);
-  bx.fillRect(0, 12, tw, 3); bx.fillRect(0, 113, tw, 3);
+  bx.fillStyle = '#2d2c28'; bx.fillRect(0, 0, tw, 128);   // base band colour
+  grain(bx, tw, 128, 10, 1200);
   const band = new THREE.CanvasTexture(bcv); band.colorSpace = THREE.SRGBColorSpace; band.wrapS = THREE.RepeatWrapping; band.anisotropy = Math.min(8, MAXANI);
   band.repeat.set(Math.max(1, Math.round(TAU * (R + 0.34) / (0.12 * tw / 128))), 1);
   const side = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.32, R + 0.36, 0.12, 128, 1, true), new THREE.MeshStandardMaterial({ map: band, roughness: 0.8, normalMap: ragNormal, normalScale: new THREE.Vector2(0.5, 0.5) }));
   side.position.y = -0.06; side.receiveShadow = true; book.add(side);
+  // (Figma edit) barbed wire wrapped round the base band
+  const wt = tl.load('start-wire.png'); wt.colorSpace = THREE.SRGBColorSpace; wt.wrapS = THREE.RepeatWrapping; wt.anisotropy = Math.min(8, MAXANI);
+  const wr = R + 0.385, wh = 0.175; wt.repeat.set(Math.round(TAU * wr / (wh * 203 / 106)), 1);
+  const wire = new THREE.Mesh(new THREE.CylinderGeometry(wr, wr, wh, 192, 1, true), new THREE.MeshStandardMaterial({ map: wt, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.5, metalness: 0, emissive: new THREE.Color('#ffffff'), emissiveMap: wt, emissiveIntensity: 0.7 }));
+  wire.position.y = -0.032; wire.userData.noShadow = true; wire.userData.noAO = true; book.add(wire);
   // page walls: two half-thickness slabs so each face takes its own chapter colour
   const ps = new THREE.Shape();
   ps.moveTo(0.03, 0); ps.lineTo(R, 0); ps.lineTo(R, HOUT - 0.22); ps.quadraticCurveTo(R, HOUT, R - 0.22, HOUT);
@@ -721,9 +724,10 @@ const BUILD = {
   },
 
   // (Figma edit) chapters II-VI cleared to empty rooms: page walls and floor only (Market Street keeps its tram rails)
-  // (Figma edit) concrete walls with the OUTSIDER logo, the model in the tee, a guitar and a black rose; the waving video removed
+  // (Figma edit) concrete walls, the OUTSIDER logo floating as a card cut-out, the model in the tee, a guitar and a black rose; the waving video removed
   tide(b, c, k) {
     floorSector(b, c.floor);
+    photoCutout(b, { src: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3L9aBLooK83UsIA5UBnAskLC2RQ/3ef75528-fa30-4381-9c0f-606ba26aee49.webp', aspect: 1.5068, h: 0.97, x: 0, z: 1.45, y: 1.86, thick: 0.05, alphaTest: 0.35 });   // the logo: a thick card cut-out hanging above her head
     photoCutout(b, { src: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3L9aBLooK83UsIA5UBnAskLC2RQ/0a7e95f5-1b0b-471d-b933-a339a664a7f1.webp', aspect: 0.3391, h: 2.03, x: 0, z: 1.9 });
     photoCutout(b, { src: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3L9aBLooK83UsIA5UBnAskLC2RQ/54586db8-5d02-4011-bdf6-8502db5d9736.webp', aspect: 0.3345, h: 1.39, x: 0.48, z: 1.7 });
     photoCutout(b, { src: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3L9aBLooK83UsIA5UBnAskLC2RQ/f9db1c95-ff0b-44a5-8d1f-9e5a8d8c78e8.webp', aspect: 0.7974, h: 0.36, x: 0.87, z: 2.15 });
@@ -754,13 +758,20 @@ const BUILD = {
 /* a flat photo cut-out (transparent PNG/WebP) stood upright in the room; its shadow follows the cut-out's outline */
 function photoCutout(b, o) {
   const t = tl.load(o.src); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, MAXANI);
-  const m = new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9, metalness: 0, emissive: new THREE.Color('#ffffff'), emissiveMap: t, emissiveIntensity: 0.25 });
-  const plane = new THREE.Mesh(new THREE.PlaneGeometry(o.h * o.aspect, o.h), m);
-  plane.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.5 });
-  plane.position.set(o.x, FLOOR + o.h / 2, o.z);
-  plane.castShadow = true; plane.userData.noShadow = true; plane.userData.noAO = true;
-  b.add(plane);
-  return plane;
+  const at = o.alphaTest || 0.5, geo = new THREE.PlaneGeometry(o.h * o.aspect, o.h);
+  const m = new THREE.MeshStandardMaterial({ map: t, alphaTest: at, side: THREE.DoubleSide, roughness: 0.9, metalness: 0, emissive: new THREE.Color('#ffffff'), emissiveMap: t, emissiveIntensity: 0.25 });
+  const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: at });
+  const g = new THREE.Group(); g.position.set(o.x, FLOOR + (o.y || 0) + o.h / 2, o.z);
+  const face = (mat, z) => { const p = new THREE.Mesh(geo, mat); p.position.z = z; p.customDepthMaterial = depth; p.castShadow = true; p.userData.noShadow = true; p.userData.noAO = true; g.add(p); return p; };
+  if (o.thick) {
+    // thick card: the picture on both faces, cut-cardboard edge between them (stacked slices of the same outline)
+    const edge = new THREE.MeshStandardMaterial({ color: '#8a6a47', alphaMap: t, alphaTest: at, side: THREE.DoubleSide, roughness: 1, metalness: 0 });
+    edge.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <alphamap_fragment>', 'diffuseColor.a *= texture2D( alphaMap, vAlphaMapUv ).a;'); };
+    const n = 10; for (let i = 1; i < n; i++) face(edge, o.thick * (i / n - 0.5));
+    face(m, o.thick / 2); face(m, -o.thick / 2);
+  } else face(m, 0);
+  b.add(g);
+  return g;
 }
 /* an animated character from a green-screen video loop, keyed in the shader and stood upright in the room */
 const videoEls = [];
