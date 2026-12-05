@@ -720,7 +720,7 @@ function buildBook() {
   const top = new THREE.Mesh(worldUV(new THREE.CylinderGeometry(R + 0.32, R + 0.32, 0.02, 128, 1), 0.5), paper('#e6dac2', { ns: 0.3 }));
   top.position.y = -0.01; top.receiveShadow = true; book.add(top);
   // the cloth band round the base, foil-stamped
-  const bcv = document.createElement('canvas'), bx = bcv.getContext('2d'), txt = 'FOLDWORLD  ✶  A CAROUSEL BOOK IN SIX CHAPTERS  ✶  ODILE PENHALLOW  ✶  PAPER ENGINEER  ✶  ';
+  const bcv = document.createElement('canvas'), bx = bcv.getContext('2d'), txt = 'elsomlabs  ✶  ';   // (Figma edit) base band lettering
   bx.font = '500 54px "Pixelify Sans"'; const tw = Math.ceil(bx.measureText(txt).width);
   bcv.width = tw; bcv.height = 128;
   bx.fillStyle = '#2c5653'; bx.fillRect(0, 0, tw, 128);
@@ -772,78 +772,9 @@ const BUILD = {
     }
   },
 
-  tide(b, c, k) {
-    floorSector(b, c.floor);
-    // sun and clouds on the walls
-    const sun = ext((() => { const s = new THREE.Shape(); s.absarc(0, 0, 0.34, 0, TAU, false); return s; })(), 0.02, '#e9a447');
-    onWall(sun, 1, 1.0, 2.3, 0.03); b.add(sun);
-    [[-1, 2.0, 2.55, 0.8, 3], [-1, 1.0, 2.6, 0.7, 5], [1, 2.3, 2.1, 0.55, 7], [1, 1.7, 2.75, 0.5, 9]].forEach(([sd, s, y, w, sd2]) => { const m = ext(cloudShape(w, w * 0.45, sd2), 0.03, '#eee6d6'); onWall(m, sd, s, y, 0.05); b.add(m); });
-    // island with the lighthouse
-    layer(b, 0.78, '#7f9a72', (x, t, hw) => 0.42 + 0.28 * Math.exp(-(((x - 0.24) / 0.22) ** 2)) + 0.03 * Math.sin(x * 19));
-    b.add(at(prop('tide', 'lighthouse2', 1.45, { bay: k }), 0.24, 0.93, 0.5, 0));
-    // sea: four rocking layers
-    const sea = [[1.22, '#24566b', 0.52, 0.06], [1.62, '#3f8b98', 0.44, 0.07], [2.05, '#2f6f86', 0.36, 0.06], [2.42, '#4f9ca3', 0.27, 0.05]];
-    sea.forEach(([z, col, base, amp], i) => {
-      const m = layer(b, z, col, (x) => base + amp * Math.sin(x * 7.5 + i * 1.7) + amp * 0.35 * Math.sin(x * 17 + i));
-      const foam = layer(b, z + 0.02, '#ece4d3', (x) => base * 0.42 + amp * 0.5 * Math.sin(x * 7.5 + i * 1.7 + 0.6), { y0: base * 0.42 - 0.05, d: 0.008 });
-      foam.visible = i % 2 === 1;
-      anims.push((t) => { m.rotation.x = Math.sin(t * 0.9 + i) * 0.035; m.position.x = Math.sin(t * 0.7 + i * 2) * 0.012; });
-    });
-    const boat = at(prop('tide', 'sailboat', 0.72, { bay: k }), -0.36, 1.42, 0.2, 8); b.add(boat);
-    anims.push((t) => { boat.position.y = 0.2 + Math.sin(t * 1.3) * 0.035; boat.rotation.z = Math.sin(t * 1.1) * 0.06; });
-    const wh = at(prop('tide', 'whale', 0.55, { bay: k }), 0.58, 1.85, 0.14, -6); b.add(wh);
-    anims.push((t) => { wh.position.y = 0.14 + Math.sin(t * 0.8 + 1) * 0.05; });
-    b.add(at(prop('tide', 'buoy2', 0.32, { bay: k }), -0.82, 1.82, 0.2, 0));
-    // beach
-    b.add(at(prop('tide', 'odile_row', 0.8, { atlas: 'work', bay: k }), -0.5, 2.62, FLOOR, 6));
-    b.add(at(prop('tide', 'hut', 0.78, { bay: k }), 1.0, 2.6, FLOOR, -24));
-    b.add(at(prop('tide', 'crab', 0.22, { bay: k }), 0.32, 2.82, FLOOR, -10));
-    const sf = prop('tide', 'starfish', 0.2, { bay: k }); at(sf, -0.05, 2.78, FLOOR + 0.02); sf.rotation.x = -Math.PI / 2; b.add(sf);
-    b.add(at(prop('tide', 'rowboat2', 0.3, { bay: k }), 0.5, 2.5, FLOOR, -18));
-    b.add(at(prop('tide', 'starfish2', 0.16, { bay: k }), 1.38, 2.86, FLOOR, -30));
-    const th = thread(b, 2.85, 2.62, 0.13);
-    const g1 = hang(b, th, PORTRAIT ? -0.95 : 0.62, at(prop('tide', 'gull', 0.3, { bay: k }), 0, 0, -0.5), 0.36);
-    const g2 = hang(b, th, PORTRAIT ? 1.0 : 1.2, at(prop('tide', 'gull2', 0.26, { bay: k }), 0, 0, -0.3), 0.18);
-    bunting(b, th, ['#efe5d1', '#24566b', '#ff4f8b'], 0.2, [[(PORTRAIT ? 0 : c.sx) - 0.75, (PORTRAIT ? 0 : c.sx) + 0.75], [0.45, 0.8], [1.05, 1.4], [-1.1, -0.8]]);
-    hang(b, th, PORTRAIT ? 0 : c.sx, sign(c), 0, { len: 0.55 });
-  },
-
-  night(b, c, k) {
-    floorSector(b, c.floor);
-    // moon, stars
-    b.add(onWall(prop('night', 'moon', 0.62, { bay: k }), -1, 1.45, 2.05, 0.04));
-    [[1, 1.0, 2.6, 0.07], [1, 2.2, 2.25, 0.05], [-1, 2.35, 2.5, 0.06], [-1, 0.7, 2.75, 0.045], [1, 1.6, 2.85, 0.04]].forEach(([sd, s, y, r]) => { const m = ext(starShape(r), 0.012, '#f0d58a'); onWall(m, sd, s, y, 0.03); b.add(m); });
-    // rolling hills
-    const hills = [[0.75, '#26384a', 0.85, 0.22], [1.25, '#2d4a3d', 0.62, 0.16], [1.85, '#3a5a40', 0.4, 0.12], [2.5, '#4a6a43', 0.18, 0.05]];
-    hills.forEach(([z, col, base, amp], i) => layer(b, z, col, (x) => base + amp * Math.sin(x * (3.2 + i) + i * 2.1) + (i === 3 ? 0.04 * Math.abs(Math.sin(x * 40)) : 0)));
-    b.add(at(prop('night', 'poplar', 1.05, { bay: k }), 0.28, 1.05, 0.42, 0));
-    b.add(at(prop('night', 'poplar2', 0.85, { bay: k }), -0.32, 0.98, 0.5, 0));
-    b.add(at(prop('night', 'appletree', 1.0, { bay: k }), -0.55, 1.55, 0.28, 6));
-    b.add(at(prop('night', 'appletree2', 0.86, { bay: k }), 0.7, 1.98, 0.2, -10));
-    b.add(onWall(prop('night', 'owl2', 0.46, { bay: k }), 1, 1.65, 1.35, 0.06, -8));
-    b.add(at(prop('night', 'toadstools', 0.3, { bay: k }), 0.22, 2.75, FLOOR, -6));
-    b.add(at(prop('night', 'fox', 0.32, { bay: k }), 0.92, 2.6, FLOOR, -22));
-    b.add(at(prop('night', 'hedgehog', 0.24, { bay: k }), -1.0, 2.66, FLOOR, 18));
-    b.add(at(prop('night', 'rabbit2', 0.36, { bay: k }), -0.68, 2.22, FLOOR, 12));
-    const od = at(prop('night', 'odile_lantern2', 1.0, { atlas: 'work', bay: k }), -0.08, 2.3, FLOOR, 0); b.add(od);
-    // her lantern glows: a warm light and a soft sprite
-    const lamp = new THREE.PointLight('#ffc46b', PHONE ? 1.4 : 2.2, 2.6, 1.6); lamp.position.set(0.27, 0.5, 0.12); od.add(lamp);
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: '#ffcf7a', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.75 }));
-    glow.scale.set(0.5, 0.5, 1); glow.position.set(0.27, 0.48, 0.05); od.add(glow);
-    anims.push((t) => { const f = 0.85 + Math.sin(t * 7) * 0.05 + Math.sin(t * 13.3) * 0.04; lamp.intensity = (PHONE ? 1.4 : 2.2) * f; glow.material.opacity = 0.7 * f; });
-    // fireflies
-    const N = PHONE ? 26 : 44, ff = new Float32Array(N * 3), seeds = [];
-    for (let i = 0; i < N; i++) { const z = 0.9 + Math.random() * 1.9, x = (Math.random() * 2 - 1) * z * TAN * 0.9, y = 0.35 + Math.random() * 1.9; seeds.push([x, y, z, Math.random() * 6]); }
-    const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(ff, 3));
-    const fp = new THREE.Points(fg, new THREE.PointsMaterial({ map: glowTex(), color: '#ffe08a', size: 0.09, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    b.add(fp);
-    anims.push((t) => { for (let i = 0; i < N; i++) { const [x, y, z, p] = seeds[i]; ff[i * 3] = x + Math.sin(t * 0.5 + p) * 0.08; ff[i * 3 + 1] = y + Math.sin(t * 0.7 + p * 2) * 0.07; ff[i * 3 + 2] = z + Math.cos(t * 0.4 + p) * 0.06; } fg.attributes.position.needsUpdate = true; fp.material.opacity = 0.75 + 0.25 * Math.sin(t * 3); });
-    const th = thread(b, 2.85, 2.62, 0.13);
-    hang(b, th, PORTRAIT ? 0.95 : 0.55, at(prop('night', 'lantern', 0.42, { bay: k }), 0, 0, -0.42), 0.12);
-    [-1.25, -0.05, 1.0, 1.3].forEach((x, i) => { if (Math.abs(x - (PORTRAIT ? 0 : c.sx)) < 0.75) return; hang(b, th, x, ext(starShape(0.07 + i * 0.01), 0.012, '#f0d58a'), 0.18 + i * 0.09); });
-    hang(b, th, PORTRAIT ? 0 : c.sx, sign(c), 0, { len: 0.55 });
-  },
-
+  // (Figma edit) chapters II-VI cleared to empty rooms: page walls and floor only (Market Street keeps its tram rails)
+  tide(b, c, k) { floorSector(b, c.floor); },
+  night(b, c, k) { floorSector(b, c.floor); },
   market(b, c, k) {
     const cob = canvasTex(512, 512, (x, w, h) => {
       x.fillStyle = '#8f857a'; x.fillRect(0, 0, w, h);
@@ -854,40 +785,8 @@ const BUILD = {
       grain(x, w, h, 16);
     }, 1);
     floorSector(b, c.floor, cob);
-    // rails for the tram
     for (const dz of [-0.09, 0.09]) { const rl = box(3.0, 0.012, 0.025, '#5b5550'); at(rl, 0, 2.18 + dz, FLOOR + 0.006); b.add(rl); }
-    // skyline: two cut-paper rows with punched windows
-    const sky = (z, hex, seed, hmin, hmax) => {
-      const hw = z * TAN, r = rnd(seed), xs = []; let x = -hw;
-      while (x < hw) { const w = 0.16 + r() * 0.16; xs.push([x, x + w, hmin + r() * (hmax - hmin), r() < 0.5]); x += w; }
-      const s = new THREE.Shape(); s.moveTo(-hw, FLOOR);
-      for (const [a, bb, hh, peak] of xs) { s.lineTo(a, hh); if (peak) s.lineTo((a + bb) / 2, hh + 0.12); s.lineTo(Math.min(bb, hw), hh); }
-      s.lineTo(hw, FLOOR); s.closePath();
-      for (const [a, bb, hh] of xs) for (let yy = 0.35; yy < hh - 0.12; yy += 0.2) for (let xx = a + 0.05; xx < bb - 0.06 && xx < hw - 0.08; xx += 0.09) { if (xx < -hw + 0.05) continue; const p = new THREE.Path(); p.moveTo(xx, yy); p.lineTo(xx + 0.04, yy); p.lineTo(xx + 0.04, yy + 0.07); p.lineTo(xx, yy + 0.07); p.closePath(); s.holes.push(p); }
-      const m = ext(s, 0.02, hex); m.position.z = z; b.add(m);
-    };
-    sky(0.72, '#e6d6ba', 3, 1.5, 2.3);
-    sky(1.05, '#2f5f5c', 8, 0.9, 1.6);
-    // windows glow behind the back row
-    const back = layer(b, 0.66, '#f4c46a', () => 1.45, { n: 2 }); back.material[0] = new THREE.MeshStandardMaterial({ color: '#f2c06a', emissive: '#f0b04a', emissiveIntensity: 0.35, roughness: 1 });
-    b.add(at(prop('market', 'townhouse', 1.28, { bay: k }), 0.32, 1.32, FLOOR, -4));
-    b.add(at(prop('market', 'bakery', 1.12, { bay: k }), -0.42, 1.45, FLOOR, 6));
-    b.add(at(prop('market', 'townhouse2', 1.18, { bay: k }), -0.98, 1.92, FLOOR, 24));
-    b.add(at(prop('market', 'bakery2', 1.02, { bay: k }), 1.0, 1.98, FLOOR, -26));
-    const tram = at(prop('market', 'tram', 0.56, { bay: k }), 0, 2.18, FLOOR + 0.012, 0); b.add(tram);
-    anims.push((t) => { tram.position.x = Math.sin(t * 0.32) * 0.32; });
-    b.add(at(prop('market', 'streetlamp', 1.0, { bay: k }), -0.72, 2.5, FLOOR, 0));
-    b.add(at(prop('market', 'odile_wave2', 0.96, { atlas: 'work', bay: k }), -0.3, 2.58, FLOOR, 4));
-    b.add(at(prop('market', 'bicycle', 0.4, { bay: k }), 0.66, 2.6, FLOOR, -12));
-    b.add(at(prop('market', 'flowercart', 0.5, { bay: k }), -1.14, 2.76, FLOOR, 24));
-    b.add(at(prop('market', 'dog', 0.3, { bay: k }), 0.28, 2.8, FLOOR, -10));
-    b.add(at(prop('market', 'pigeon', 0.17, { bay: k }), -0.02, 2.92, FLOOR, 14));
-    b.add(at(prop('market', 'fruitstall2', 0.42, { bay: k }), 1.24, 2.78, FLOOR, -30));
-    const th = thread(b, 2.85, 2.62, 0.14);
-    bunting(b, th, ['#ff4f8b', '#e9a447', '#efe5d1', '#3f7f7b'], 0.18, [[(PORTRAIT ? 0 : c.sx) - 0.75, (PORTRAIT ? 0 : c.sx) + 0.75]]);
-    hang(b, th, PORTRAIT ? 0 : c.sx, sign(c), 0, { len: 0.55 });
   },
-
   glass(b, c, k) {
     const tiles = canvasTex(512, 512, (x, w, h) => {
       for (let r = 0; r < 8; r++) for (let q = 0; q < 8; q++) { const l = (r + q) % 2; x.fillStyle = l ? '#b8744e' : '#e4d2b0'; x.fillRect(q * 64, r * 64, 64, 64); }
@@ -895,87 +794,8 @@ const BUILD = {
       grain(x, w, h, 16);
     }, 1);
     floorSector(b, c.floor, tiles);
-    // leafy backdrop
-    layer(b, 0.8, '#5f7d55', (x) => 1.25 + 0.12 * Math.abs(Math.sin(x * 9)) + 0.08 * Math.sin(x * 3));
-    layer(b, 1.15, '#76955f', (x) => 0.55 + 0.1 * Math.abs(Math.sin(x * 12 + 1)));
-    // the glasshouse: a die-cut frame of arched panes
-    const z = 2.35, hw = z * TAN - 0.004, top = 2.35, bar = 0.055;
-    const s = new THREE.Shape(); s.moveTo(-hw, FLOOR); s.lineTo(hw, FLOOR); s.lineTo(hw, top - 0.5); s.quadraticCurveTo(hw, top, 0, top + 0.12); s.quadraticCurveTo(-hw, top, -hw, top - 0.5); s.closePath();
-    const cols = 4, pw = (2 * hw - bar * (cols + 1)) / cols;
-    for (let i = 0; i < cols; i++) {
-      const x0 = -hw + bar + i * (pw + bar);
-      for (const [y0, y1, arch] of [[0.42, 1.02, false], [1.02 + bar, 1.6, true]]) {
-        const p = new THREE.Path(); p.moveTo(x0, y0); p.lineTo(x0 + pw, y0); p.lineTo(x0 + pw, y1 - (arch ? pw * 0.5 : 0));
-        if (arch) p.quadraticCurveTo(x0 + pw, y1, x0 + pw / 2, y1 + 0.02), p.quadraticCurveTo(x0, y1, x0, y1 - pw * 0.5);
-        if (!arch) p.lineTo(x0, y1);
-        p.lineTo(x0, y0); s.holes.push(p);
-      }
-    }
-    // a fan light in the gable
-    const fc = 1.72, fr = 0.5, nf = 5;
-    for (let i = 0; i < nf; i++) {
-      const a0 = (i / nf) * Math.PI + 0.06, a1 = ((i + 1) / nf) * Math.PI - 0.06;
-      const p = new THREE.Path(); p.moveTo(Math.cos(a0) * 0.12, fc + Math.sin(a0) * 0.12);
-      p.absarc(0, fc, fr, a0, a1, false); p.lineTo(Math.cos(a1) * 0.12, fc + Math.sin(a1) * 0.12); p.absarc(0, fc, 0.12, a1, a0, true); s.holes.push(p);
-    }
-    const gh = ext(s, 0.024, '#e8dfcb'); gh.position.z = z; b.add(gh);
-    b.add(at(prop('glass', 'monstera', 0.74, { bay: k }), -0.45, 1.32, FLOOR, 8));
-    b.add(at(prop('glass', 'fern', 0.6, { bay: k }), 0.38, 1.2, FLOOR, -6));
-    b.add(at(prop('glass', 'sunflower', 1.12, { bay: k }), -0.12, 1.62, FLOOR, 0));
-    b.add(at(prop('glass', 'sunflower2', 0.95, { bay: k }), 0.22, 1.85, FLOOR, -4));
-    b.add(at(prop('glass', 'cactustall', 0.68, { bay: k }), 0.72, 1.78, FLOOR, -14));
-    b.add(at(prop('glass', 'monstera2', 0.64, { bay: k }), -0.86, 2.02, FLOOR, 20));
-    b.add(at(prop('glass', 'mushroom', 0.28, { bay: k }), -0.38, 2.1, FLOOR, 4));
-    b.add(at(prop('glass', 'wheelbarrow', 0.38, { bay: k }), 0.58, 2.18, FLOOR, -18));
-    b.add(at(prop('glass', 'odile_water', 0.86, { atlas: 'work', bay: k }), -0.3, 2.66, FLOOR, 4));
-    b.add(at(prop('glass', 'wateringcan2', 0.3, { bay: k }), 0.5, 2.72, FLOOR, -14));
-    b.add(at(prop('glass', 'snail', 0.17, { bay: k }), 0.08, 2.86, FLOOR, -6));
-    b.add(at(prop('glass', 'fern2', 0.5, { bay: k }), 1.2, 2.66, FLOOR, -28));
-    b.add(at(prop('glass', 'mushroom2', 0.24, { bay: k }), -1.12, 2.78, FLOOR, 24));
-    b.add(onWall(prop('glass', 'cactus2', 0.28, { atlas: 'work', bay: k }), -1, 1.7, 1.05, 0.05));
-    const th = thread(b, 2.85, 2.62, 0.13);
-    const th2 = thread(b, 1.5, 2.25, 0.1);
-    [[-0.4, 'butterfly', 0.3], [0.45, 'butterfly2', 0.5]].forEach(([x, n, d], i) => {
-      const bf = prop('glass', n, 0.26, { bay: k }); const p = hang(b, th2, x, bf, d);
-      anims.push((t) => { bf.scale.x = 0.55 + 0.45 * Math.abs(Math.cos(t * 5 + i * 2)); bf.position.y = -d + Math.sin(t * 1.4 + i) * 0.04; });
-    });
-    bunting(b, th, ['#ede4d2', '#ff4f8b', '#5f7d55'], 0.2, [[(PORTRAIT ? 0 : c.sx) - 0.75, (PORTRAIT ? 0 : c.sx) + 0.75]]);
-    hang(b, th, PORTRAIT ? 0 : c.sx, sign(c), 0, { len: 0.55 });
   },
-
-  post(b, c, k) {
-    floorSector(b, c.floor);
-    // pigeonholes
-    const z = 0.95, hw = z * TAN - 0.004, s = profileShape(hw, () => 2.3, 2), cols = 4, rows = 5, pw = (2 * hw - 0.06 * (cols + 1)) / cols, ph = 0.28;
-    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) { const x0 = -hw + 0.06 + i * (pw + 0.06), y0 = 0.62 + j * (ph + 0.06); const p = new THREE.Path(); p.moveTo(x0, y0); p.lineTo(x0 + pw, y0); p.lineTo(x0 + pw, y0 + ph); p.lineTo(x0, y0 + ph); p.closePath(); s.holes.push(p); }
-    const pg = ext(s, 0.03, '#e9dfcb'); pg.position.z = z; b.add(pg);
-    layer(b, z - 0.12, '#7d4652', () => 2.3, { n: 2 });
-    const r = rnd(4);
-    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
-      if (r() < 0.3) continue;
-      const x0 = -hw + 0.06 + i * (pw + 0.06) + pw / 2, y0 = 0.62 + j * (ph + 0.06);
-      const e = prop('post', r() < 0.5 ? 'envelope' : 'envelope2', 0.14 + r() * 0.06, { bay: k, inert: true }); at(e, x0 + (r() - 0.5) * 0.05, z - 0.06, y0 + 0.01, 0); e.rotation.z = (r() - 0.5) * 0.4; b.add(e);
-    }
-    b.add(at(prop('post', 'desk2', 0.72, { bay: k }), 0.42, 1.5, FLOOR, -8));
-    b.add(at(prop('post', 'stoolplant', 0.56, { bay: k }), -0.52, 1.45, FLOOR, 8));
-    b.add(at(prop('post', 'odile_post', 1.06, { atlas: 'work', bay: k }), -0.22, 2.32, FLOOR, 4));
-    b.add(at(prop('post', 'satchel', 0.3, { bay: k }), 0.72, 2.5, FLOOR, -14));
-    b.add(at(prop('post', 'parcel2', 0.28, { bay: k }), 1.08, 2.74, FLOOR, -26));
-    b.add(at(prop('post', 'parcel', 0.24, { bay: k }), 1.06, 2.74, FLOOR + 0.25, -20));
-    b.add(at(prop('post', 'letters', 0.22, { bay: k }), 0.28, 2.82, FLOOR, -6));
-    b.add(at(prop('post', 'letters2', 0.2, { bay: k }), -1.02, 2.72, FLOOR, 22));
-    b.add(at(prop('post', 'stoolplant2', 0.48, { bay: k }), -0.95, 2.1, FLOOR, 22));
-    b.add(onWall(prop('post', 'dove2', 0.36, { bay: k }), 1, 1.75, 1.55, 0.06, -6));
-    // paper planes loop round the room
-    [['plane', 0], ['plane2', Math.PI]].forEach(([n, ph0]) => {
-      const pl = prop('post', n, 0.24, { bay: k }); const holder = new THREE.Group(); holder.add(pl); b.add(holder);
-      anims.push((t) => { const a = t * 0.55 + ph0; holder.position.set(Math.sin(a) * 0.62, 1.95 + Math.sin(a * 2) * 0.12, 1.75 + Math.cos(a) * 0.45); holder.rotation.y = a + Math.PI / 2 + Math.PI; holder.rotation.z = Math.sin(a * 2) * 0.15; });
-    });
-    const th = thread(b, 2.85, 2.62, 0.13);
-    [-1.3, -0.05, 0.35, 1.25].forEach((x, i) => { if (Math.abs(x - (PORTRAIT ? 0 : c.sx)) < 0.75) return; hang(b, th, x, at(prop('post', i % 2 ? 'envelope' : 'envelope2', 0.17, { bay: k }), 0, 0, -0.18), 0.1); });
-    hang(b, th, PORTRAIT ? 0.9 : 0.85, at(prop('post', 'dove', 0.3, { bay: k }), 0, 0, -0.3), 0.3);
-    hang(b, th, PORTRAIT ? 0 : c.sx, sign(c), 0, { len: 0.55 });
-  },
+  post(b, c, k) { floorSector(b, c.floor); },
 };
 let _glow;
 function glowTex() {
