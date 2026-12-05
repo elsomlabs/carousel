@@ -268,7 +268,7 @@ const Q = new URLSearchParams(location.search);
 const CH = [
   { id: 'work', n: 'The Workbench', num: 'one', wall: '#c9973f', wallImg: 'walls-workbench.jpg', wallImgAspect: 1536 / 864, rain: true, floor: '#4a7862', ink: '#7a4d14', sx: -0.6,
     sign: { t: "Hello, I'm Odile!", b: ["I'm a *paper engineer*. I fold, score", 'and glue little worlds that stand', 'up when you open a book.', '', 'Every one of them started flat, on', 'this table: *4,000 sheets* so far.'] } },
-  { id: 'tide', n: 'The Tide Book', num: 'two', wall: '#3f7f7b', floor: '#d6c29a', ink: '#24585a', sx: -0.62,
+  { id: 'tide', n: 'The Tide Book', num: 'two', wall: '#9a9a98', wallImg: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3L9aBLooK83UsIA5UBnAskLC2RQ/684e1aa8-7d27-4d48-b9f8-bbe4df88c875.jpg', wallSplit: true, floor: '#d6c29a', ink: '#24585a', sx: -0.62,
     sign: { t: 'My first book', b: ["A lighthouse keeper's daughter, a", 'boat with a paper sail and *forty-*', '*one waves* that all had to fold flat.', '', 'It took me a year to make the sea', 'lie down. Published *2014*.'] } },
   { id: 'night', n: 'The Night Orchard', num: 'three', wall: '#3d4672', floor: '#3f553b', ink: '#2e3766', sx: -0.62,
     sign: { t: 'Bedtime books', b: ['Lanterns that open when the page', 'does. An owl who turns his head', 'when you pull the tab.', '', 'Small hands are rough, so every', 'hinge is tested *500 times*.'] } },
@@ -628,8 +628,9 @@ function wallImage(mesh, c, flip) {
     wallImgMats[c.id] = new THREE.MeshStandardMaterial({ map: t, emissive: new THREE.Color('#ffffff'), emissiveMap: t, emissiveIntensity: 0.35, roughness: 0.85, metalness: 0 });
   }
   const g = mesh.geometry.clone(), p = g.attributes.position, uv = g.attributes.uv;
-  const span = Math.min(1, (R / H) / c.wallImgAspect);
-  for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5 + (p.getX(i) / R - 0.5) * span * (flip ? -1 : 1), p.getY(i) / H);
+  const span = c.wallSplit ? 1 : Math.min(1, (R / H) / c.wallImgAspect);
+  // wallSplit: one picture across both walls of the bay (Figma front view), the spine at its centre
+  for (let i = 0; i < p.count; i++) uv.setXY(i, c.wallSplit ? 0.5 + (p.getX(i) / R) * 0.5 * (flip ? -1 : 1) : 0.5 + (p.getX(i) / R - 0.5) * span * (flip ? -1 : 1), p.getY(i) / H);
   uv.needsUpdate = true; mesh.geometry = g;
   mesh.material = [wallImgMats[c.id], mesh.material[1]];
   if (c.rain) addRain(mesh);
@@ -720,7 +721,13 @@ const BUILD = {
   },
 
   // (Figma edit) chapters II-VI cleared to empty rooms: page walls and floor only (Market Street keeps its tram rails)
-  tide(b, c, k) { floorSector(b, c.floor); videoCharacter(b, { src: 'https://d8j0ntlcm91z4.cloudfront.net/user_3L9aBLooK83UsIA5UBnAskLC2RQ/hf_20261205_024000_336a48e0-2eea-4667-a41f-4f91d011da3f.mp4', h: 2.2, x: 0, z: 1.85, keyY: 0.11 }); },
+  // (Figma edit) concrete walls with the OUTSIDER logo, the model in the tee, a guitar and a black rose; the waving video removed
+  tide(b, c, k) {
+    floorSector(b, c.floor);
+    photoCutout(b, { src: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3L9aBLooK83UsIA5UBnAskLC2RQ/0a7e95f5-1b0b-471d-b933-a339a664a7f1.webp', aspect: 0.3391, h: 2.03, x: 0, z: 1.9 });
+    photoCutout(b, { src: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3L9aBLooK83UsIA5UBnAskLC2RQ/54586db8-5d02-4011-bdf6-8502db5d9736.webp', aspect: 0.3345, h: 1.39, x: 0.48, z: 1.7 });
+    photoCutout(b, { src: 'https://d2ol7oe51mr4n9.cloudfront.net/user_3L9aBLooK83UsIA5UBnAskLC2RQ/f9db1c95-ff0b-44a5-8d1f-9e5a8d8c78e8.webp', aspect: 0.7974, h: 0.36, x: 0.87, z: 2.15 });
+  },
   night(b, c, k) { floorSector(b, c.floor); },
   market(b, c, k) {
     const cob = canvasTex(512, 512, (x, w, h) => {
@@ -744,6 +751,17 @@ const BUILD = {
   },
   post(b, c, k) { floorSector(b, c.floor); },
 };
+/* a flat photo cut-out (transparent PNG/WebP) stood upright in the room; its shadow follows the cut-out's outline */
+function photoCutout(b, o) {
+  const t = tl.load(o.src); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, MAXANI);
+  const m = new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9, metalness: 0, emissive: new THREE.Color('#ffffff'), emissiveMap: t, emissiveIntensity: 0.25 });
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(o.h * o.aspect, o.h), m);
+  plane.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.5 });
+  plane.position.set(o.x, FLOOR + o.h / 2, o.z);
+  plane.castShadow = true; plane.userData.noShadow = true; plane.userData.noAO = true;
+  b.add(plane);
+  return plane;
+}
 /* an animated character from a green-screen video loop, keyed in the shader and stood upright in the room */
 const videoEls = [];
 function videoCharacter(b, o) {
